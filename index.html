@@ -1,0 +1,842 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>المحاسب الذكي | Smart Accountant</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Chart JS -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/chart.js/3.9.1/chart.min.js"></script>
+    
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;600;700&display=swap');
+        
+        body {
+            font-family: 'Cairo', sans-serif;
+            background-color: #f1f5f9;
+            -webkit-tap-highlight-color: transparent;
+            padding-bottom: 90px; /* For Bottom Nav */
+        }
+
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar { width: 4px; }
+        ::-webkit-scrollbar-track { background: #f1f1f1; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
+
+        /* Animation Classes */
+        .fade-in { animation: fadeIn 0.3s ease-in-out; }
+        .slide-up { animation: slideUp 0.3s ease-out; }
+        
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+        @keyframes slideUp { from { transform: translateY(20px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+
+        .glass-header {
+            background: rgba(255, 255, 255, 0.9);
+            backdrop-filter: blur(10px);
+            border-bottom: 1px solid rgba(0,0,0,0.05);
+        }
+
+        .card-shadow { box-shadow: 0 4px 20px -2px rgba(0, 0, 0, 0.05); }
+        
+        /* Modal Overlay */
+        .modal-overlay {
+            background-color: rgba(0, 0, 0, 0.5);
+            backdrop-filter: blur(3px);
+            z-index: 50;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- 1. Header Area -->
+    <header class="fixed top-0 w-full glass-header z-40 px-5 py-4 flex justify-between items-center shadow-sm">
+        <div class="flex items-center gap-3">
+            <div class="bg-indigo-600 text-white w-10 h-10 rounded-xl flex items-center justify-center shadow-lg shadow-indigo-200">
+                <i class="fa-solid fa-wallet"></i>
+            </div>
+            <div>
+                <h1 class="font-bold text-gray-800 leading-tight text-sm">المحاسب الذكي</h1>
+                <p id="header-date" class="text-[10px] text-gray-500 font-semibold"></p>
+            </div>
+        </div>
+        <div class="bg-indigo-50 text-indigo-700 px-3 py-1 rounded-full text-xs font-bold border border-indigo-100">
+            <i class="fa-solid fa-user-circle ml-1"></i> المدير
+        </div>
+    </header>
+
+    <!-- Spacer for Header -->
+    <div class="h-20"></div>
+
+    <!-- 2. Main Content Container -->
+    <main id="app-container" class="px-4 space-y-5">
+        
+        <!-- DASHBOARD VIEW -->
+        <div id="view-dashboard" class="view-section fade-in space-y-5">
+            
+            <!-- Main Balance Card -->
+            <div class="bg-gradient-to-br from-indigo-600 to-blue-700 rounded-3xl p-6 text-white shadow-xl shadow-indigo-200 relative overflow-hidden">
+                <div class="relative z-10">
+                    <div class="flex justify-between items-start mb-2">
+                        <p class="text-indigo-100 text-xs font-medium">الرصيد الفعلي في الصندوق</p>
+                        <button onclick="openModal('modal-opening-balance')" class="bg-white/10 hover:bg-white/20 p-1.5 rounded-lg transition">
+                            <i class="fa-solid fa-pen text-xs"></i>
+                        </button>
+                    </div>
+                    <h2 id="display-balance" class="text-3xl font-bold tracking-tight mb-6">0.00 <span class="text-base font-normal">ر.ي</span></h2>
+                    
+                    <div class="flex gap-3">
+                        <div class="bg-white/10 rounded-xl p-2 flex-1 backdrop-blur-sm">
+                            <div class="flex items-center gap-2 mb-1">
+                                <div class="w-5 h-5 bg-green-400/20 rounded-full flex items-center justify-center text-green-300 text-xs"><i class="fa-solid fa-arrow-down"></i></div>
+                                <span class="text-[10px] text-indigo-100">دخل اليوم</span>
+                            </div>
+                            <p id="today-income" class="font-bold text-sm">0</p>
+                        </div>
+                        <div class="bg-white/10 rounded-xl p-2 flex-1 backdrop-blur-sm">
+                            <div class="flex items-center gap-2 mb-1">
+                                <div class="w-5 h-5 bg-red-400/20 rounded-full flex items-center justify-center text-red-300 text-xs"><i class="fa-solid fa-arrow-up"></i></div>
+                                <span class="text-[10px] text-indigo-100">صرف اليوم</span>
+                            </div>
+                            <p id="today-expense" class="font-bold text-sm">0</p>
+                        </div>
+                    </div>
+                </div>
+                <!-- Decor -->
+                <div class="absolute -right-6 -top-6 w-32 h-32 bg-white/10 rounded-full blur-2xl"></div>
+                <div class="absolute -left-6 -bottom-6 w-32 h-32 bg-indigo-900/20 rounded-full blur-2xl"></div>
+            </div>
+
+            <!-- Quick Actions -->
+            <div class="grid grid-cols-4 gap-3">
+                <button onclick="openTransactionModal('income')" class="flex flex-col items-center gap-2 bg-white p-3 rounded-2xl card-shadow active:scale-95 transition">
+                    <div class="w-10 h-10 bg-green-50 text-green-600 rounded-full flex items-center justify-center"><i class="fa-solid fa-plus"></i></div>
+                    <span class="text-[10px] font-bold text-gray-600">إيداع</span>
+                </button>
+                <button onclick="openTransactionModal('expense')" class="flex flex-col items-center gap-2 bg-white p-3 rounded-2xl card-shadow active:scale-95 transition">
+                    <div class="w-10 h-10 bg-red-50 text-red-600 rounded-full flex items-center justify-center"><i class="fa-solid fa-minus"></i></div>
+                    <span class="text-[10px] font-bold text-gray-600">صرف</span>
+                </button>
+                <button onclick="switchView('inventory')" class="flex flex-col items-center gap-2 bg-white p-3 rounded-2xl card-shadow active:scale-95 transition">
+                    <div class="w-10 h-10 bg-orange-50 text-orange-600 rounded-full flex items-center justify-center"><i class="fa-solid fa-box"></i></div>
+                    <span class="text-[10px] font-bold text-gray-600">المنتجات</span>
+                </button>
+                <button onclick="switchView('reports')" class="flex flex-col items-center gap-2 bg-white p-3 rounded-2xl card-shadow active:scale-95 transition">
+                    <div class="w-10 h-10 bg-blue-50 text-blue-600 rounded-full flex items-center justify-center"><i class="fa-solid fa-chart-pie"></i></div>
+                    <span class="text-[10px] font-bold text-gray-600">تقارير</span>
+                </button>
+            </div>
+
+            <!-- Recent Transactions List -->
+            <div>
+                <div class="flex justify-between items-center mb-3 px-1">
+                    <h3 class="font-bold text-gray-800 text-sm">حركات اليوم</h3>
+                    <button onclick="switchView('history')" class="text-xs text-indigo-600 font-bold">عرض الكل</button>
+                </div>
+                <div id="dashboard-list" class="space-y-3">
+                    <!-- Dynamic List -->
+                </div>
+            </div>
+        </div>
+
+        <!-- HISTORY VIEW -->
+        <div id="view-history" class="view-section hidden fade-in space-y-4">
+            <h2 class="text-lg font-bold text-gray-800 px-1">سجل العمليات الكامل</h2>
+            
+            <!-- Search -->
+            <div class="relative">
+                <i class="fa-solid fa-search absolute right-4 top-3.5 text-gray-400 text-sm"></i>
+                <input type="text" id="history-search" onkeyup="renderHistory()" placeholder="ابحث في الملاحظات أو المبلغ..." class="w-full bg-white rounded-xl py-3 pr-10 pl-4 text-sm shadow-sm outline-none focus:ring-2 ring-indigo-500/20">
+            </div>
+
+            <div id="history-full-list" class="space-y-4 pb-10">
+                <!-- Grouped by Date -->
+            </div>
+        </div>
+
+        <!-- INVENTORY VIEW -->
+        <div id="view-inventory" class="view-section hidden fade-in space-y-4">
+            <div class="flex justify-between items-center px-1">
+                <h2 class="text-lg font-bold text-gray-800">إدارة المنتجات</h2>
+                <button onclick="openProductModal()" class="bg-indigo-600 text-white px-3 py-1.5 rounded-lg text-xs font-bold shadow-lg shadow-indigo-200">
+                    <i class="fa-solid fa-plus ml-1"></i> منتج جديد
+                </button>
+            </div>
+            
+            <div id="inventory-list" class="grid grid-cols-1 gap-3">
+                <!-- Products -->
+            </div>
+        </div>
+        
+        <!-- REPORTS VIEW -->
+        <div id="view-reports" class="view-section hidden fade-in space-y-5">
+            <h2 class="text-lg font-bold text-gray-800 px-1">التحليل المالي</h2>
+            
+            <div class="bg-white p-4 rounded-2xl card-shadow">
+                <canvas id="mainChart" height="220"></canvas>
+            </div>
+
+            <div class="bg-indigo-50 border border-indigo-100 p-4 rounded-2xl">
+                <h3 class="font-bold text-indigo-800 mb-2 text-sm">توقع المستقبل 🔮</h3>
+                <div class="flex gap-2">
+                    <input type="date" id="predict-date" class="bg-white border-none rounded-lg text-sm p-2 flex-1">
+                    <button onclick="calcPrediction()" class="bg-indigo-600 text-white px-4 rounded-lg text-xs font-bold">احسب</button>
+                </div>
+                <p id="predict-result" class="mt-3 text-sm font-bold text-gray-700 hidden">الرصيد المتوقع: <span class="text-indigo-600">0</span></p>
+            </div>
+        </div>
+
+        <!-- SETTINGS VIEW -->
+        <div id="view-settings" class="view-section hidden fade-in space-y-5">
+            <h2 class="text-lg font-bold text-gray-800 px-1">الإعدادات العامة</h2>
+
+            <!-- Categories -->
+            <div class="bg-white p-5 rounded-2xl card-shadow">
+                <div class="flex justify-between items-center mb-4">
+                    <h3 class="font-bold text-sm text-gray-700">تصنيفات المصاريف</h3>
+                    <button onclick="addCategory()" class="text-indigo-600 text-xs font-bold bg-indigo-50 px-2 py-1 rounded-md">+ إضافة</button>
+                </div>
+                <div id="categories-list" class="flex flex-wrap gap-2"></div>
+            </div>
+
+            <!-- Rates -->
+            <div class="bg-white p-5 rounded-2xl card-shadow">
+                <h3 class="font-bold text-sm text-gray-700 mb-3">أسعار الصرف (مقابل اليمني)</h3>
+                <div class="space-y-3">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-bold text-gray-500">🇺🇸 1 دولار</span>
+                        <input type="number" id="setting-usd" onchange="saveSettings()" class="w-24 bg-gray-50 p-2 rounded-lg text-center font-bold text-sm border-none outline-none focus:ring-1 ring-indigo-500">
+                    </div>
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-bold text-gray-500">🇸🇦 1 سعودي</span>
+                        <input type="number" id="setting-sar" onchange="saveSettings()" class="w-24 bg-gray-50 p-2 rounded-lg text-center font-bold text-sm border-none outline-none focus:ring-1 ring-indigo-500">
+                    </div>
+                </div>
+            </div>
+
+            <!-- Data Management -->
+            <div class="bg-white p-5 rounded-2xl card-shadow space-y-3">
+                <button onclick="exportData()" class="w-full bg-gray-800 text-white py-3 rounded-xl text-sm font-bold flex justify-center items-center gap-2">
+                    <i class="fa-solid fa-download"></i> تصدير نسخة احتياطية (JSON)
+                </button>
+                <button onclick="resetData()" class="w-full bg-red-50 text-red-500 border border-red-100 py-3 rounded-xl text-sm font-bold">
+                    حذف كافة البيانات
+                </button>
+            </div>
+        </div>
+
+    </main>
+
+    <!-- 3. Bottom Navigation Bar -->
+    <nav class="fixed bottom-0 w-full bg-white border-t border-gray-100 pb-safe pt-2 px-6 flex justify-between items-center z-30 shadow-[0_-4px_20px_rgba(0,0,0,0.03)] h-[80px]">
+        <button onclick="switchView('dashboard')" class="nav-btn active flex flex-col items-center gap-1 text-indigo-600 transition" id="nav-dashboard">
+            <i class="fa-solid fa-house text-xl"></i>
+            <span class="text-[10px] font-bold">الرئيسية</span>
+        </button>
+        <button onclick="switchView('history')" class="nav-btn flex flex-col items-center gap-1 text-gray-400 transition" id="nav-history">
+            <i class="fa-solid fa-list text-xl"></i>
+            <span class="text-[10px] font-bold">السجل</span>
+        </button>
+        <div class="w-12"></div> <!-- Spacer for FAB -->
+        <button onclick="switchView('inventory')" class="nav-btn flex flex-col items-center gap-1 text-gray-400 transition" id="nav-inventory">
+            <i class="fa-solid fa-boxes-stacked text-xl"></i>
+            <span class="text-[10px] font-bold">المخزون</span>
+        </button>
+        <button onclick="switchView('settings')" class="nav-btn flex flex-col items-center gap-1 text-gray-400 transition" id="nav-settings">
+            <i class="fa-solid fa-gear text-xl"></i>
+            <span class="text-[10px] font-bold">إعدادات</span>
+        </button>
+
+        <!-- Floating Action Button (FAB) -->
+        <button onclick="openTransactionModal('expense')" class="absolute left-1/2 -translate-x-1/2 -top-6 bg-indigo-600 text-white w-14 h-14 rounded-full flex items-center justify-center shadow-xl shadow-indigo-300 active:scale-95 transition border-4 border-[#f1f5f9]">
+            <i class="fa-solid fa-minus text-xl"></i>
+        </button>
+    </nav>
+
+    <!-- 4. MODALS (Popups) -->
+
+    <!-- Transaction Modal -->
+    <div id="modal-transaction" class="modal fixed inset-0 modal-overlay hidden flex items-end justify-center sm:items-center">
+        <div class="bg-white w-full sm:w-96 rounded-t-3xl sm:rounded-3xl p-6 slide-up shadow-2xl">
+            <div class="flex justify-between items-center mb-4">
+                <h3 id="modal-title" class="text-lg font-bold">تسجيل عملية</h3>
+                <button onclick="closeModal('modal-transaction')" class="bg-gray-100 w-8 h-8 rounded-full flex items-center justify-center text-gray-500"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+
+            <div class="space-y-4">
+                <!-- Mode Switcher -->
+                <div class="bg-gray-100 p-1 rounded-xl flex text-sm font-bold">
+                    <button onclick="setTransMode('manual')" id="mode-manual" class="flex-1 py-2 rounded-lg bg-white shadow-sm transition">مبلغ حر</button>
+                    <button onclick="setTransMode('product')" id="mode-product" class="flex-1 py-2 rounded-lg text-gray-500 transition">من المخزون</button>
+                </div>
+
+                <!-- Product Select (Hidden by default) -->
+                <div id="field-product" class="hidden">
+                    <label class="text-xs font-bold text-gray-500 mb-1 block">اختر المنتج</label>
+                    <select id="t-product-id" onchange="updateTotalCalc()" class="w-full bg-gray-50 border-none rounded-xl p-3 text-sm outline-none"></select>
+                </div>
+
+                <div class="flex gap-3">
+                    <!-- Qty / Amount -->
+                    <div class="flex-1">
+                        <label id="lbl-qty-amount" class="text-xs font-bold text-gray-500 mb-1 block">المبلغ</label>
+                        <input type="number" id="t-amount-qty" oninput="updateTotalCalc()" class="w-full bg-gray-50 border-none rounded-xl p-3 text-lg font-bold outline-none" placeholder="0">
+                    </div>
+                    <!-- Currency -->
+                    <div class="w-1/3">
+                        <label class="text-xs font-bold text-gray-500 mb-1 block">العملة</label>
+                        <select id="t-currency" onchange="updateTotalCalc()" class="w-full bg-gray-50 border-none rounded-xl p-3 text-sm font-bold outline-none">
+                            <option value="YER">يمني</option>
+                            <option value="SAR">سعودي</option>
+                            <option value="USD">دولار</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- Category -->
+                <div>
+                    <label class="text-xs font-bold text-gray-500 mb-1 block">التصنيف</label>
+                    <div id="t-categories" class="flex gap-2 overflow-x-auto pb-2 no-scrollbar">
+                        <!-- Chips injected here -->
+                    </div>
+                    <input type="hidden" id="t-selected-cat">
+                </div>
+
+                <!-- Notes -->
+                <div>
+                    <input type="text" id="t-notes" placeholder="ملاحظات (اختياري)..." class="w-full bg-gray-50 border-none rounded-xl p-3 text-sm outline-none">
+                </div>
+
+                <!-- Total Display -->
+                <div class="bg-indigo-50 border border-indigo-100 p-3 rounded-xl flex justify-between items-center">
+                    <span class="text-xs text-indigo-800 font-bold">الإجمالي باليمني:</span>
+                    <span id="t-final-total" class="text-xl font-bold text-indigo-700">0</span>
+                </div>
+
+                <button onclick="saveTransaction()" class="w-full bg-indigo-600 text-white py-3 rounded-xl font-bold text-lg shadow-lg shadow-indigo-200 active:scale-95 transition">حفظ</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Product Modal -->
+    <div id="modal-product" class="modal fixed inset-0 modal-overlay hidden flex items-center justify-center z-50 px-4">
+        <div class="bg-white w-full max-w-sm rounded-3xl p-6 slide-up shadow-2xl">
+            <h3 class="text-lg font-bold mb-4">بيانات المنتج</h3>
+            <input type="text" id="p-name" placeholder="اسم المنتج (مثلاً: رنجو)" class="w-full bg-gray-50 rounded-xl p-3 mb-3 text-sm outline-none border focus:border-indigo-500">
+            <input type="number" id="p-price" placeholder="سعر الحبة (ريال يمني)" class="w-full bg-gray-50 rounded-xl p-3 mb-4 text-sm outline-none border focus:border-indigo-500">
+            <div class="flex gap-2">
+                <button onclick="closeModal('modal-product')" class="flex-1 bg-gray-100 py-3 rounded-xl font-bold text-gray-600">إلغاء</button>
+                <button onclick="saveProduct()" class="flex-1 bg-indigo-600 text-white py-3 rounded-xl font-bold shadow-lg">حفظ</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Opening Balance Modal -->
+    <div id="modal-opening-balance" class="modal fixed inset-0 modal-overlay hidden flex items-center justify-center z-50 px-4">
+        <div class="bg-white w-full max-w-sm rounded-3xl p-6 slide-up">
+            <h3 class="text-lg font-bold mb-2">رصيد الصندوق الافتتاحي</h3>
+            <p class="text-xs text-gray-500 mb-4">المبلغ الموجود في الصندوق قبل البدء باستخدام النظام.</p>
+            <input type="number" id="opening-balance-input" class="w-full bg-gray-50 border border-gray-200 rounded-xl p-4 text-2xl font-bold text-center outline-none focus:border-indigo-500 mb-4">
+            <button onclick="saveOpeningBalance()" class="w-full bg-indigo-600 text-white py-3 rounded-xl font-bold">تحديث الرصيد</button>
+            <button onclick="closeModal('modal-opening-balance')" class="w-full mt-2 text-gray-400 text-sm font-bold">إلغاء</button>
+        </div>
+    </div>
+
+    <!-- Category Modal -->
+    <div id="modal-add-category" class="modal fixed inset-0 modal-overlay hidden flex items-center justify-center z-50 px-4">
+        <div class="bg-white w-full max-w-sm rounded-3xl p-6">
+            <h3 class="text-lg font-bold mb-4">تصنيف جديد</h3>
+            <input type="text" id="new-cat-name" placeholder="اسم التصنيف" class="w-full bg-gray-50 border rounded-xl p-3 mb-4">
+            <div class="flex gap-2">
+                <button onclick="closeModal('modal-add-category')" class="flex-1 bg-gray-100 py-2 rounded-xl">إلغاء</button>
+                <button onclick="saveNewCategory()" class="flex-1 bg-indigo-600 text-white py-2 rounded-xl">إضافة</button>
+            </div>
+        </div>
+    </div>
+
+
+    <script>
+        // --- 1. STATE MANAGEMENT ---
+        const defaultData = {
+            openingBalance: 0,
+            transactions: [],
+            inventory: [
+                {id: 1, name: 'رنجو مثلثات', price: 100},
+                {id: 2, name: 'حليب بقري صغير', price: 200}
+            ],
+            categories: ['غذاء', 'مواصلات', 'عمل', 'شخصي', 'نثريات'],
+            rates: { USD: 550, SAR: 144 }
+        };
+
+        let appData = JSON.parse(localStorage.getItem('smart_erp_db')) || defaultData;
+        
+        let currentTransType = 'expense'; // 'income' or 'expense'
+        let currentTransMode = 'manual'; // 'manual' or 'product'
+
+        // --- 2. CORE FUNCTIONS ---
+        function saveData() {
+            localStorage.setItem('smart_erp_db', JSON.stringify(appData));
+            updateUI();
+        }
+
+        function updateUI() {
+            // Header Date
+            document.getElementById('header-date').innerText = new Date().toLocaleDateString('ar-YE', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
+
+            // Calculate Balance
+            let balance = parseFloat(appData.openingBalance);
+            let todayIncome = 0;
+            let todayExpense = 0;
+            const todayStr = new Date().toISOString().split('T')[0];
+
+            appData.transactions.forEach(t => {
+                if (t.type === 'income') {
+                    balance += t.localAmount;
+                    if(t.date === todayStr) todayIncome += t.localAmount;
+                } else {
+                    balance -= t.localAmount;
+                    if(t.date === todayStr) todayExpense += t.localAmount;
+                }
+            });
+
+            // Display Dashboard Stats
+            document.getElementById('display-balance').innerHTML = balance.toLocaleString() + ' <span class="text-base font-normal">ر.ي</span>';
+            document.getElementById('today-income').innerText = todayIncome.toLocaleString();
+            document.getElementById('today-expense').innerText = todayExpense.toLocaleString();
+
+            // Render Lists
+            renderDashboardList();
+            
+            // Sync Settings Inputs
+            document.getElementById('opening-balance-input').value = appData.openingBalance;
+            document.getElementById('setting-usd').value = appData.rates.USD;
+            document.getElementById('setting-sar').value = appData.rates.SAR;
+        }
+
+        // --- 3. NAVIGATION & VIEWS ---
+        function switchView(viewId) {
+            // Hide all views
+            document.querySelectorAll('.view-section').forEach(el => el.classList.add('hidden'));
+            // Show target view
+            document.getElementById('view-' + viewId).classList.remove('hidden');
+            
+            // Update Nav Icons
+            document.querySelectorAll('.nav-btn').forEach(btn => {
+                btn.classList.remove('text-indigo-600', 'active');
+                btn.classList.add('text-gray-400');
+            });
+            const activeBtn = document.getElementById('nav-' + viewId);
+            if(activeBtn) {
+                activeBtn.classList.remove('text-gray-400');
+                activeBtn.classList.add('text-indigo-600', 'active');
+            }
+
+            // Init specific view logic
+            if(viewId === 'history') renderHistory();
+            if(viewId === 'inventory') renderInventory();
+            if(viewId === 'settings') renderSettings();
+            if(viewId === 'reports') renderReports();
+        }
+
+        // --- 4. MODALS LOGIC ---
+        function openModal(id) {
+            document.getElementById(id).classList.remove('hidden');
+        }
+
+        function closeModal(id) {
+            document.getElementById(id).classList.add('hidden');
+        }
+
+        function openTransactionModal(type) {
+            currentTransType = type;
+            document.getElementById('modal-title').innerText = type === 'income' ? 'إيداع جديد 💰' : 'صرف جديد 💸';
+            
+            // Reset Fields
+            document.getElementById('t-amount-qty').value = '';
+            document.getElementById('t-notes').value = '';
+            document.getElementById('t-currency').value = 'YER';
+            
+            // Set Default Mode
+            setTransMode('manual');
+            
+            // Render Categories Chips
+            renderCategoryChips();
+            
+            // Render Products Dropdown
+            const prodSelect = document.getElementById('t-product-id');
+            prodSelect.innerHTML = appData.inventory.map(p => `<option value="${p.id}">${p.name} (${p.price} ر.ي)</option>`).join('');
+
+            updateTotalCalc();
+            openModal('modal-transaction');
+        }
+
+        function setTransMode(mode) {
+            currentTransMode = mode;
+            const btnManual = document.getElementById('mode-manual');
+            const btnProduct = document.getElementById('mode-product');
+            const fieldProd = document.getElementById('field-product');
+            const lblQty = document.getElementById('lbl-qty-amount');
+            const currSelect = document.getElementById('t-currency');
+
+            if (mode === 'manual') {
+                btnManual.classList.add('bg-white', 'shadow-sm', 'text-black');
+                btnManual.classList.remove('text-gray-500');
+                btnProduct.classList.remove('bg-white', 'shadow-sm', 'text-black');
+                btnProduct.classList.add('text-gray-500');
+                
+                fieldProd.classList.add('hidden');
+                lblQty.innerText = 'المبلغ';
+                currSelect.disabled = false;
+            } else {
+                btnProduct.classList.add('bg-white', 'shadow-sm', 'text-black');
+                btnProduct.classList.remove('text-gray-500');
+                btnManual.classList.remove('bg-white', 'shadow-sm', 'text-black');
+                btnManual.classList.add('text-gray-500');
+
+                fieldProd.classList.remove('hidden');
+                lblQty.innerText = 'الكمية';
+                currSelect.value = 'YER';
+                currSelect.disabled = true; // Products are always in Base Currency in this version
+            }
+            updateTotalCalc();
+        }
+
+        function renderCategoryChips() {
+            const container = document.getElementById('t-categories');
+            container.innerHTML = appData.categories.map((cat, i) => `
+                <button onclick="selectCategory('${cat}', this)" class="cat-chip whitespace-nowrap px-4 py-2 rounded-full text-xs font-bold border transition ${i===0 ? 'bg-indigo-600 text-white border-indigo-600' : 'bg-white text-gray-600 border-gray-200'}">
+                    ${cat}
+                </button>
+            `).join('');
+            document.getElementById('t-selected-cat').value = appData.categories[0];
+        }
+
+        function selectCategory(cat, btn) {
+            document.querySelectorAll('.cat-chip').forEach(b => {
+                b.classList.remove('bg-indigo-600', 'text-white', 'border-indigo-600');
+                b.classList.add('bg-white', 'text-gray-600', 'border-gray-200');
+            });
+            btn.classList.remove('bg-white', 'text-gray-600', 'border-gray-200');
+            btn.classList.add('bg-indigo-600', 'text-white', 'border-indigo-600');
+            document.getElementById('t-selected-cat').value = cat;
+        }
+
+        function updateTotalCalc() {
+            const val = parseFloat(document.getElementById('t-amount-qty').value) || 0;
+            const currency = document.getElementById('t-currency').value;
+            let total = 0;
+
+            if (currentTransMode === 'manual') {
+                const rate = currency === 'YER' ? 1 : appData.rates[currency];
+                total = val * rate;
+            } else {
+                const prodId = document.getElementById('t-product-id').value;
+                const prod = appData.inventory.find(p => p.id == prodId);
+                const price = prod ? prod.price : 0;
+                total = val * price;
+            }
+            
+            document.getElementById('t-final-total').innerText = Math.round(total).toLocaleString();
+        }
+
+        function saveTransaction() {
+            const val = parseFloat(document.getElementById('t-amount-qty').value);
+            if (!val || val <= 0) return alert('الرجاء إدخال مبلغ أو كمية صحيحة');
+
+            const totalLocal = parseFloat(document.getElementById('t-final-total').innerText.replace(/,/g, ''));
+            const cat = document.getElementById('t-selected-cat').value;
+            const notes = document.getElementById('t-notes').value;
+            const prodId = document.getElementById('t-product-id').value;
+            
+            let itemName = '';
+            if(currentTransMode === 'product') {
+                const prod = appData.inventory.find(p => p.id == prodId);
+                itemName = prod.name;
+            } else {
+                itemName = cat; // Or custom description
+            }
+
+            const newTrans = {
+                id: Date.now(),
+                date: new Date().toISOString().split('T')[0],
+                timestamp: new Date().toISOString(),
+                type: currentTransType, // income/expense
+                mode: currentTransMode, // manual/product
+                category: cat,
+                itemName: itemName,
+                inputVal: val,
+                currency: document.getElementById('t-currency').value,
+                localAmount: totalLocal,
+                notes: notes
+            };
+
+            appData.transactions.push(newTrans);
+            saveData();
+            closeModal('modal-transaction');
+            updateUI(); // Refresh Dashboard
+        }
+
+        // --- 5. RENDER LISTS ---
+        function renderDashboardList() {
+            const list = document.getElementById('dashboard-list');
+            const todayStr = new Date().toISOString().split('T')[0];
+            const todayTrans = appData.transactions.filter(t => t.date === todayStr).reverse();
+
+            if(todayTrans.length === 0) {
+                list.innerHTML = `<div class="text-center py-6 text-gray-400 text-xs">لا توجد حركات اليوم</div>`;
+                return;
+            }
+
+            list.innerHTML = todayTrans.map(t => createTransItemHTML(t)).join('');
+        }
+
+        function renderHistory() {
+            const container = document.getElementById('history-full-list');
+            const search = document.getElementById('history-search').value.toLowerCase();
+            
+            // Filter
+            let filtered = appData.transactions.filter(t => 
+                t.notes.toLowerCase().includes(search) || 
+                t.itemName.toLowerCase().includes(search) ||
+                t.localAmount.toString().includes(search)
+            );
+
+            if(filtered.length === 0) {
+                container.innerHTML = `<div class="text-center mt-10 text-gray-400">لا توجد نتائج</div>`;
+                return;
+            }
+
+            // Group by Date
+            const grouped = {};
+            filtered.forEach(t => {
+                if(!grouped[t.date]) grouped[t.date] = [];
+                grouped[t.date].push(t);
+            });
+
+            // Sort dates descending
+            const sortedDates = Object.keys(grouped).sort().reverse();
+
+            container.innerHTML = sortedDates.map(date => `
+                <div>
+                    <div class="sticky top-0 bg-[#f1f5f9] py-2 z-10 flex items-center gap-2">
+                        <span class="text-xs font-bold text-gray-500 bg-gray-200 px-2 py-1 rounded-md">${date}</span>
+                        <div class="h-[1px] bg-gray-200 flex-1"></div>
+                    </div>
+                    <div class="space-y-3">
+                        ${grouped[date].reverse().map(t => createTransItemHTML(t, true)).join('')}
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function createTransItemHTML(t, allowDelete = false) {
+            const isInc = t.type === 'income';
+            const icon = isInc ? 'fa-arrow-down' : 'fa-arrow-up';
+            const colorClass = isInc ? 'text-green-600 bg-green-50' : 'text-red-600 bg-red-50';
+            
+            return `
+            <div class="bg-white p-3 rounded-2xl flex items-center justify-between card-shadow">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-full flex items-center justify-center ${colorClass}">
+                        <i class="fa-solid ${icon}"></i>
+                    </div>
+                    <div>
+                        <p class="text-sm font-bold text-gray-800">${t.itemName} <span class="text-[10px] font-normal text-gray-400">(${t.category})</span></p>
+                        <p class="text-[10px] text-gray-400">${t.notes ? t.notes : (t.mode === 'product' ? 'العدد: '+t.inputVal : '')}</p>
+                    </div>
+                </div>
+                <div class="text-left">
+                    <p class="font-bold text-sm ${isInc ? 'text-green-600' : 'text-gray-800'}">
+                        ${isInc ? '+' : '-'}${t.localAmount.toLocaleString()}
+                    </p>
+                    ${allowDelete ? `<button onclick="deleteTrans(${t.id})" class="text-[10px] text-red-300 mt-1">حذف</button>` : ''}
+                </div>
+            </div>`;
+        }
+
+        function deleteTrans(id) {
+            if(confirm('هل أنت متأكد من الحذف؟')) {
+                appData.transactions = appData.transactions.filter(t => t.id !== id);
+                saveData();
+                renderHistory();
+            }
+        }
+
+        // --- 6. INVENTORY LOGIC ---
+        function renderInventory() {
+            const list = document.getElementById('inventory-list');
+            list.innerHTML = appData.inventory.map(p => `
+                <div class="bg-white p-4 rounded-2xl flex justify-between items-center card-shadow">
+                    <div>
+                        <p class="font-bold text-gray-800">${p.name}</p>
+                        <p class="text-xs text-gray-500">${p.price} ريال</p>
+                    </div>
+                    <button onclick="deleteProduct(${p.id})" class="text-red-400 bg-red-50 w-8 h-8 rounded-lg"><i class="fa-solid fa-trash text-xs"></i></button>
+                </div>
+            `).join('');
+        }
+
+        function openProductModal() {
+            document.getElementById('p-name').value = '';
+            document.getElementById('p-price').value = '';
+            openModal('modal-product');
+        }
+
+        function saveProduct() {
+            const name = document.getElementById('p-name').value;
+            const price = parseFloat(document.getElementById('p-price').value);
+            if(name && price) {
+                appData.inventory.push({ id: Date.now(), name, price });
+                saveData();
+                closeModal('modal-product');
+                renderInventory();
+            }
+        }
+
+        function deleteProduct(id) {
+            if(confirm('حذف المنتج؟')) {
+                appData.inventory = appData.inventory.filter(p => p.id !== id);
+                saveData();
+                renderInventory();
+            }
+        }
+
+        // --- 7. SETTINGS LOGIC ---
+        function saveOpeningBalance() {
+            const val = parseFloat(document.getElementById('opening-balance-input').value) || 0;
+            appData.openingBalance = val;
+            saveData();
+            closeModal('modal-opening-balance');
+        }
+
+        function renderSettings() {
+            const catList = document.getElementById('categories-list');
+            catList.innerHTML = appData.categories.map((c, i) => `
+                <div class="bg-gray-100 rounded-lg px-3 py-1 text-xs font-bold flex items-center gap-2">
+                    ${c} 
+                    ${i > 2 ? `<button onclick="removeCategory('${c}')" class="text-red-400">x</button>` : ''}
+                </div>
+            `).join('');
+        }
+
+        function addCategory() {
+            openModal('modal-add-category');
+        }
+
+        function saveNewCategory() {
+            const name = document.getElementById('new-cat-name').value;
+            if(name) {
+                appData.categories.push(name);
+                saveData();
+                closeModal('modal-add-category');
+                renderSettings();
+            }
+        }
+
+        function removeCategory(name) {
+            appData.categories = appData.categories.filter(c => c !== name);
+            saveData();
+            renderSettings();
+        }
+
+        function saveSettings() {
+            appData.rates.USD = parseFloat(document.getElementById('setting-usd').value);
+            appData.rates.SAR = parseFloat(document.getElementById('setting-sar').value);
+            saveData();
+        }
+        
+        function resetData() {
+            if(confirm("تحذير خطير: سيتم مسح كل شيء!")) {
+                localStorage.removeItem('smart_erp_db');
+                location.reload();
+            }
+        }
+        
+        function exportData() {
+            const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(appData));
+            const node = document.createElement('a');
+            node.setAttribute("href", dataStr);
+            node.setAttribute("download", "finance_backup.json");
+            document.body.appendChild(node);
+            node.click();
+            node.remove();
+        }
+
+        // --- 8. REPORTS & CHART ---
+        let myChart = null;
+        function renderReports() {
+            const ctx = document.getElementById('mainChart').getContext('2d');
+            if(myChart) myChart.destroy();
+
+            // Prepare Data: Last 7 days
+            const labels = [];
+            const data = [];
+            
+            for(let i=6; i>=0; i--) {
+                const d = new Date();
+                d.setDate(d.getDate() - i);
+                const dStr = d.toISOString().split('T')[0];
+                labels.push(d.toLocaleDateString('ar-YE', {weekday:'short'}));
+                
+                const dayTotal = appData.transactions
+                    .filter(t => t.date === dStr && t.type === 'expense')
+                    .reduce((sum, t) => sum + t.localAmount, 0);
+                data.push(dayTotal);
+            }
+
+            myChart = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        label: 'مصاريف الأسبوع',
+                        data: data,
+                        backgroundColor: '#4f46e5',
+                        borderRadius: 5
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    plugins: { legend: { display: false } },
+                    scales: {
+                        y: { display: false, grid: { display: false } },
+                        x: { grid: { display: false } }
+                    }
+                }
+            });
+        }
+        
+        function calcPrediction() {
+            const target = new Date(document.getElementById('predict-date').value);
+            const today = new Date();
+            const daysDiff = Math.ceil((target - today) / (1000 * 3600 * 24));
+            
+            if(daysDiff > 0) {
+                // Logic: Average Net per day * daysDiff
+                // 1. Get total active days
+                const transDates = appData.transactions.map(t => new Date(t.date));
+                const firstDate = transDates.length ? new Date(Math.min(...transDates)) : new Date();
+                const activeDays = Math.max(1, Math.ceil((new Date() - firstDate) / (1000 * 3600 * 24)));
+                
+                // 2. Net Income
+                const net = appData.transactions.reduce((acc, t) => t.type === 'income' ? acc + t.localAmount : acc - t.localAmount, 0);
+                const avgDaily = net / activeDays;
+                
+                // 3. Current Balance
+                const currentBal = parseFloat(document.getElementById('display-balance').innerText.replace(/,/g, ''));
+                
+                const prediction = currentBal + (avgDaily * daysDiff);
+                const resEl = document.getElementById('predict-result');
+                resEl.classList.remove('hidden');
+                resEl.querySelector('span').innerText = Math.round(prediction).toLocaleString() + ' ر.ي';
+            }
+        }
+
+        // Init App
+        window.onload = updateUI;
+
+    </script>
+</body>
+</html>
